@@ -1,0 +1,4 @@
+Cybersecurity Toolkit Integrity Test Document
+Version: 1.0.0
+Purpose: Cryptographic hash validation & file integrity verification baseline.
+Created for demonstrating SHA-256 and MD5 checksum consistency.

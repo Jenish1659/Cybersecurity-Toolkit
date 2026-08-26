@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cybersecurity Toolkit // SOC Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <!-- Chart.js for data visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Cyber SOC Header -->
+  <header class="cyber-header">
+    <div class="logo-wrapper">
+      <div class="logo-icon">🛡️</div>
+      <div class="logo-text">
+        <h1>Cybersecurity Toolkit</h1>
+        <p>SOC OPERATIONS &amp; THREAT INTELLIGENCE PLATFORM</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="status-pill">
+        <span class="status-pulse"></span>
+        <span>ENGINE ONLINE</span>
+      </div>
+      <a href="/docs" target="_blank" class="btn-secondary" style="font-size:0.75rem;text-decoration:none;">REST API Docs ↗</a>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="app-container">
+
+    <!-- Tab Navigation -->
+    <nav class="cyber-tabs">
+      <button class="tab-btn active" data-tab="ports-panel">
+        <span>🔎</span> Port Scanner
+      </button>
+      <button class="tab-btn" data-tab="hasher-panel">
+        <span>🔐</span> File Hasher
+      </button>
+      <button class="tab-btn" data-tab="password-panel">
+        <span>🔑</span> Password Auditor
+      </button>
+      <button class="tab-btn" data-tab="ipinfo-panel">
+        <span>🌐</span> IP Intelligence
+      </button>
+      <button class="tab-btn" data-tab="headers-panel">
+        <span>🛡️</span> HTTP Headers
+      </button>
+      <button class="tab-btn" data-tab="logs-panel">
+        <span>📄</span> Log Analyzer
+      </button>
+      <button class="tab-btn" data-tab="history-panel">
+        <span>📜</span> Audit History
+      </button>
+    </nav>
+
+    <!-- ================================================================= -->
+    <!-- 1. PORT SCANNER PANEL -->
+    <!-- ================================================================= -->
+    <section id="ports-panel" class="tab-panel active">
+      <div class="cyber-grid">
+        <!-- Input Card -->
+        <div class="cyber-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div class="card-title">
+              <span class="card-title-icon">🔎</span> Network Port Scanner
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-sample" onclick="loadPortSample('local')">Demo: Localhost</button>
+              <button class="btn-sample" onclick="loadPortSample('scanme')">Demo: ScanMe</button>
+            </div>
+          </div>
+          <p class="card-subtitle">Multi-threaded TCP reconnaissance to detect open ports and banner signatures on authorized targets.</p>
+
+          <div class="form-group">
+            <label for="port-target">Target IP or Hostname</label>
+            <input type="text" id="port-target" class="input-cyber" placeholder="e.g. 127.0.0.1, scanme.nmap.org" value="127.0.0.1">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="port-range">Ports to Scan</label>
+              <input type="text" id="port-range" class="input-cyber" placeholder="'quick', '80,443', '20-100'" value="21,22,80,443,3306,8000,8080">
+            </div>
+            <div class="form-group">
+              <label for="port-timeout">Timeout (seconds)</label>
+              <input type="number" id="port-timeout" class="input-cyber" step="0.1" min="0.2" max="5.0" value="0.8">
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button id="btn-scan-ports" class="btn-cyber" onclick="runPortScan()">
+              <span id="spinner-port" class="spinner hidden"></span>
+              <span>Launch Port Scan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Card -->
+        <div class="cyber-card">
+          <div class="card-title">
+            <span class="card-title-icon">📊</span> Scan Telemetry
+          </div>
+
+          <div id="port-results" class="results-container hidden">
+            <div class="metrics-summary-bar">
+              <span class="metric-badge">Target: <strong id="port-target-ip" style="color:#fff;">-</strong></span>
+              <span class="metric-badge">Scanned: <strong id="port-stat-scanned" style="color:#fff;">0</strong></span>
+              <span class="metric-badge badge-open">Open: <strong id="port-stat-open">0</strong></span>
+              <span class="metric-badge">Duration: <strong id="port-stat-duration" style="color:#fff;">-</strong></span>
+              <span id="port-stat-risk" class="metric-badge">LOW</span>
+            </div>
+
+            <div class="cyber-table-wrap" style="max-height: 260px;">
+              <table class="cyber-table">
+                <thead>
+                  <tr>
+                    <th>Port</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                    <th>Latency</th>
+                    <th>Banner Signature</th>
+                  </tr>
+                </thead>
+                <tbody id="port-table-body"></tbody>
+              </table>
+            </div>
+
+            <!-- AI Advisor Box -->
+            <div id="port-ai-box"></div>
+          </div>
+
+          <div id="port-placeholder" style="color:var(--text-muted);text-align:center;padding:3rem 1rem;">
+            Ready to initiate reconnaissance. Enter target parameters and click Launch.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 2. FILE HASHER PANEL -->
+    <!-- ================================================================= -->
+    <section id="hasher-panel" class="tab-panel">
+      <div class="cyber-grid">
+        <!-- Input Card -->
+        <div class="cyber-card">
+          <div class="card-title">
+            <span class="card-title-icon">🔐</span> File Hash &amp; Integrity Verifier
+          </div>
+          <p class="card-subtitle">Calculates cryptographic checksums (SHA-256, SHA-512, MD5) and detects file tampering.</p>
+
+          <!-- Dropzone -->
+          <div id="hasher-dropzone" class="dropzone">
+            <div class="dropzone-icon">📁</div>
+            <div class="dropzone-text">Click or Drag &amp; Drop a file here</div>
+            <div id="hasher-filename" class="dropzone-sub">No file chosen yet</div>
+            <input type="file" id="hasher-file-input" style="display:none;">
+          </div>
+
+          <div class="form-group">
+            <label for="hasher-expected">Optional Expected Checksum (for Integrity Verification)</label>
+            <input type="text" id="hasher-expected" class="input-cyber" placeholder="Paste expected SHA-256 or MD5 hash...">
+          </div>
+
+          <div class="btn-group">
+            <button id="btn-run-hasher" class="btn-cyber" onclick="runFileHash()">
+              <span id="spinner-hasher" class="spinner hidden"></span>
+              <span>Calculate File Checksums</span>
+            </button>
+          </div>
+
+          <hr style="border:0;border-top:1px solid rgba(255,255,255,0.08);margin:0.5rem 0;">
+
+          <!-- Text Hash Option -->
+          <div class="form-group">
+            <label for="hasher-text-input">Or Hash Plain Text String</label>
+            <input type="text" id="hasher-text-input" class="input-cyber" placeholder="Enter string text to hash...">
+          </div>
+          <button class="btn-secondary" onclick="runTextHash()">Hash Text String</button>
+        </div>
+
+        <!-- Results Card -->
+        <div class="cyber-card">
+          <div class="card-title">
+            <span class="card-title-icon">🛡️</span> Cryptographic Signatures
+          </div>
+
+          <div id="hasher-results" class="results-container hidden">
+            <div id="hasher-match-status" class="hidden"></div>
+
+            <div class="form-group">
+              <label>SHA-256</label>
+              <div class="code-box">
+                <span id="hash-val-sha256">-</span>
+                <button class="btn-copy" onclick="copySnippet('hash-val-sha256')">Copy</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>SHA-512</label>
+              <div class="code-box">
+                <span id="hash-val-sha512">-</span>
+                <button class="btn-copy" onclick="copySnippet('hash-val-sha512')">Copy</button>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>SHA-1</label>
+                <div class="code-box">
+                  <span id="hash-val-sha1">-</span>
+                  <button class="btn-copy" onclick="copySnippet('hash-val-sha1')">Copy</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>MD5 (Legacy)</label>
+                <div class="code-box">
+                  <span id="hash-val-md5">-</span>
+                  <button class="btn-copy" onclick="copySnippet('hash-val-md5')">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Advisor Box -->
+            <div id="hasher-ai-box"></div>
+          </div>
+
+          <div id="hasher-placeholder" style="color:var(--text-muted);text-align:center;padding:3rem 1rem;">
+            Upload a file or enter text to compute cryptographic hashes and verify integrity.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 3. PASSWORD STRENGTH AUDITOR -->
+    <!-- ================================================================= -->
+    <section id="password-panel" class="tab-panel">
+      <div class="cyber-grid">
+        <!-- Input Card -->
+        <div class="cyber-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div class="card-title">
+              <span class="card-title-icon">🔑</span> Password Strength &amp; Entropy Auditor
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-sample" onclick="loadPasswordSample('weak')">Weak</button>
+              <button class="btn-sample" onclick="loadPasswordSample('medium')">Fair</button>
+              <button class="btn-sample" onclick="loadPasswordSample('strong')">Strong</button>
+            </div>
+          </div>
+          <p class="card-subtitle">Zero-storage in-memory auditor evaluating keyspace entropy, dictionary leaks, and GPU cracking resistance.</p>
+
+          <div class="form-group">
+            <label for="pwd-input">Test Password</label>
+            <input type="text" id="pwd-input" class="input-cyber" placeholder="Type a password to audit..." oninput="onPasswordInput()">
+          </div>
+
+          <div style="font-size:0.75rem;color:var(--accent-cyan);display:flex;align-items:center;gap:6px;">
+            <span>🔒</span> <span>Zero-Storage Policy: Credentials are never logged, stored, or transmitted in plaintext.</span>
+          </div>
+
+          <hr style="border:0;border-top:1px solid rgba(255,255,255,0.08);">
+
+          <div class="card-title" style="font-size:0.95rem;">Audit Checklist</div>
+          <div id="pwd-checklist" style="display:flex;flex-direction:column;gap:8px;font-size:0.85rem;">
+            <div style="color:var(--text-muted);">Start typing a password to view security rule evaluations.</div>
+          </div>
+        </div>
+
+        <!-- Results Card -->
+        <div class="cyber-card">
+          <div class="card-title">
+            <span class="card-title-icon">⚡</span> Entropy &amp; Cracking Resistance
+          </div>
+
+          <div id="pwd-results" class="results-container hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <span style="font-size:0.85rem;color:var(--text-muted);">Strength Score:</span>
+                <span id="pwd-score-val" style="font-size:1.4rem;font-weight:800;margin-left:6px;font-family:var(--font-mono);">-</span>
+              </div>
+              <span id="pwd-rating-badge" class="metric-badge badge-critical">VERY_WEAK</span>
+            </div>
+
+            <div class="meter-container">
+              <div id="pwd-meter-fill" class="meter-fill"></div>
+            </div>
+
+            <div class="form-row" style="margin-top:0.5rem;">
+              <div class="form-group">
+                <label>Keyspace Entropy</label>
+                <div class="code-box" id="pwd-entropy-val">0.0 bits</div>
+              </div>
+              <div class="form-group">
+                <label>Online Throttled Attack</label>
+                <div class="code-box" id="pwd-online-crack">-</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Offline GPU Cluster (10 GH/s Hashcat)</label>
+              <div class="code-box" id="pwd-gpu-crack" style="color:#ff9100;">-</div>
+            </div>
+
+            <div class="form-group">
+              <label>Hardening Recommendations</label>
+              <div id="pwd-recs-list" style="display:flex;flex-direction:column;gap:6px;font-size:0.85rem;"></div>
+            </div>
+
+            <!-- AI Advisor Box -->
+            <div id="pwd-ai-box"></div>
+          </div>
+
+          <div id="pwd-placeholder" style="color:var(--text-muted);text-align:center;padding:3rem 1rem;">
+            Type a password to compute Shannon keyspace entropy and estimate crack time.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 4. IP INTELLIGENCE PANEL -->
+    <!-- ================================================================= -->
+    <section id="ipinfo-panel" class="tab-panel">
+      <div class="cyber-grid">
+        <!-- Input Card -->
+        <div class="cyber-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div class="card-title">
+              <span class="card-title-icon">🌐</span> IP Intelligence &amp; Reverse DNS
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-sample" onclick="loadIpSample('8.8.8.8')">Google DNS</button>
+              <button class="btn-sample" onclick="loadIpSample('1.1.1.1')">Cloudflare</button>
+              <button class="btn-sample" onclick="loadIpSample('192.168.1.1')">Private RFC</button>
+            </div>
+          </div>
+          <p class="card-subtitle">Examines IP classification (IPv4/IPv6, RFC 1918), PTR host records, and Autonomous System (ASN) data.</p>
+
+          <div class="form-group">
+            <label for="ip-target">IP Address or Domain Name</label>
+            <input type="text" id="ip-target" class="input-cyber" placeholder="e.g. 8.8.8.8, 1.1.1.1, github.com" value="8.8.8.8">
+          </div>
+
+          <div class="btn-group">
+            <button id="btn-ip-lookup" class="btn-cyber" onclick="runIpLookup()">
+              <span id="spinner-ip" class="spinner hidden"></span>
+              <span>Inspect IP Intel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Card -->
+        <div class="cyber-card">
+          <div class="card-title">
+            <span class="card-title-icon">🗺️</span> Network &amp; Geolocation Telemetry
+          </div>
+
+          <div id="ip-results" class="results-container hidden">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Primary IP</label>
+                <div class="code-box" id="ip-val-primary">-</div>
+              </div>
+              <div class="form-group">
+                <label>IP Version</label>
+                <div class="code-box" id="ip-val-version">-</div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Classification</label>
+                <div class="code-box" id="ip-val-type" style="color:var(--accent-cyan);">-</div>
+              </div>
+              <div class="form-group">
+                <label>Reverse DNS (PTR Hostname)</label>
+                <div class="code-box" id="ip-val-ptr">-</div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Country / Code</label>
+                <div class="code-box" id="ip-val-country">-</div>
+              </div>
+              <div class="form-group">
+                <label>City &amp; Region</label>
+                <div class="code-box" id="ip-val-region">-</div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>ISP / Carrier</label>
+                <div class="code-box" id="ip-val-isp">-</div>
+              </div>
+              <div class="form-group">
+                <label>Autonomous System (ASN)</label>
+                <div class="code-box" id="ip-val-asn">-</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Coordinates (Lat / Lon)</label>
+              <div class="code-box" id="ip-val-coords">-</div>
+            </div>
+          </div>
+
+          <div id="ip-placeholder" style="color:var(--text-muted);text-align:center;padding:3rem 1rem;">
+            Enter an IP address or domain to query routing and reverse DNS details.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 5. HTTP SECURITY HEADER CHECKER -->
+    <!-- ================================================================= -->
+    <section id="headers-panel" class="tab-panel">
+      <div class="cyber-grid">
+        <!-- Input Card -->
+        <div class="cyber-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div class="card-title">
+              <span class="card-title-icon">🛡️</span> HTTP Security Header Auditor
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-sample" onclick="loadHeaderSample('https://github.com')">GitHub</button>
+              <button class="btn-sample" onclick="loadHeaderSample('https://example.com')">Example.com</button>
+            </div>
+          </div>
+          <p class="card-subtitle">Evaluates defense-in-depth headers (HSTS, CSP, X-Frame-Options) and generates server remediation configs.</p>
+
+          <div class="form-group">
+            <label for="header-url">Target Web URL</label>
+            <input type="text" id="header-url" class="input-cyber" placeholder="https://example.com" value="https://github.com">
+          </div>
+
+          <div class="btn-group">
+            <button id="btn-header-scan" class="btn-cyber" onclick="runHeaderScan()">
+              <span id="spinner-header" class="spinner hidden"></span>
+              <span>Audit HTTP Headers</span>
+            </button>
+          </div>
+
+          <!-- Nginx / Apache Config Preview -->
+          <div style="margin-top:1rem;">
+            <label>Nginx Hardening Directives</label>
+            <div class="code-box" id="nginx-snippet-code" style="max-height:160px;font-size:0.75rem;">
+# Run an audit to generate tailored configuration
+            </div>
+            <button class="btn-secondary" style="margin-top:6px;font-size:0.75rem;" onclick="copySnippet('nginx-snippet-code')">Copy Nginx Directives</button>
+          </div>
+        </div>
+
+        <!-- Results Card -->
+        <div class="cyber-card">
+          <div class="card-title">
+            <span class="card-title-icon">📊</span> Security Posture Grade
+          </div>
+
+          <div id="header-results" class="results-container hidden">
+            <div style="display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;">
+              <div class="grade-badge-card">
+                <div id="header-grade-val" class="grade-letter">-</div>
+                <div class="grade-label">SECURITY GRADE</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div id="header-score-val" style="font-size:1.1rem;font-weight:700;">-</div>
+                <div class="metrics-summary-bar">
+                  <span class="metric-badge badge-open">Present: <strong id="header-stat-present">0</strong></span>
+                  <span class="metric-badge badge-critical">Missing: <strong id="header-stat-missing">0</strong></span>
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);word-break:break-all;">Target: <span id="header-effective-url">-</span></div>
+              </div>
+            </div>
+
+            <!-- Information Leaks Warning -->
+            <div id="header-leak-box" class="hidden" style="background:rgba(255,51,102,0.1);border:1px solid rgba(255,51,102,0.3);padding:10px;border-radius:var(--radius-sm);">
+              <div style="font-size:0.8rem;font-weight:700;color:var(--accent-red);margin-bottom:4px;">⚠️ Information Disclosure Headers Detected</div>
+              <div id="header-leaks-list" style="display:flex;flex-direction:column;gap:4px;font-size:0.75rem;"></div>
+            </div>
+
+            <!-- Findings Table -->
+            <div class="cyber-table-wrap" style="max-height: 240px;">
+              <table class="cyber-table">
+                <thead>
+                  <tr>
+                    <th>Header</th>
+                    <th>Status</th>
+                    <th>Importance</th>
+                    <th>Current Value</th>
+                    <th>Recommended</th>
+                  </tr>
+                </thead>
+                <tbody id="header-table-body"></tbody>
+              </table>
+            </div>
+
+            <!-- AI Advisor Box -->
+            <div id="header-ai-box"></div>
+          </div>
+
+          <div id="header-placeholder" style="color:var(--text-muted);text-align:center;padding:3rem 1rem;">
+            Enter a website URL to audit headers and calculate security posture grade.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 6. LOG THREAT ANALYZER -->
+    <!-- ================================================================= -->
+    <section id="logs-panel" class="tab-panel">
+      <div class="cyber-grid">
+        <!-- Input Card -->
+        <div class="cyber-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div class="card-title">
+              <span class="card-title-icon">📄</span> Log Threat &amp; Anomaly Analyzer
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-sample" onclick="loadLogSample('auth')">Sample: SSH Auth Log</button>
+              <button class="btn-sample" onclick="loadLogSample('nginx')">Sample: Web Access Log</button>
+            </div>
+          </div>
+          <p class="card-subtitle">Parses server logs to detect brute-force attacks, SQL injection, directory traversal, XSS, and scanner probes.</p>
+
+          <!-- Log Dropzone -->
+          <div id="log-dropzone" class="dropzone" style="padding:1.2rem;">
+            <div class="dropzone-icon" style="font-size:1.6rem;">📄</div>
+            <div class="dropzone-text">Upload Log File (e.g. auth.log, access.log)</div>
+            <div id="log-filename" class="dropzone-sub">Drag file or paste text below</div>
+            <input type="file" id="log-file-input" style="display:none;">
+          </div>
+
+          <div class="form-group">
+            <label for="log-text-input">Log Content (Paste raw logs)</label>
+            <textarea id="log-text-input" class="input-cyber" placeholder="Paste server log lines here..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="log-bf-threshold">Brute-force Threshold (Failures/IP)</label>
+              <input type="number" id="log-bf-threshold" class="input-cyber" value="3" min="1" max="50">
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button id="btn-run-logs" class="btn-cyber" onclick="runLogAnalysis()">
+              <span id="spinner-logs" class="spinner hidden"></span>
+              <span>Execute Threat Analysis</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Card -->
+        <div class="cyber-card">
+          <div class="card-title">
+            <span class="card-title-icon">🚨</span> Threat Telemetry &amp; Attacker Profiles
+          </div>
+
+          <div id="log-results" class="results-container hidden">
+            <div class="metrics-summary-bar">
+              <span class="metric-badge">Analyzed: <strong id="log-stat-lines" style="color:#fff;">0</strong> lines</span>
+              <span class="metric-badge badge-critical">Threat Events: <strong id="log-stat-events">0</strong></span>
+              <span id="log-stat-severity" class="metric-badge">CLEAN</span>
+            </div>
+
+            <!-- Threat Chart -->
+            <div style="height: 180px; position: relative; margin: 0.5rem 0;">
+              <canvas id="logThreatChart"></canvas>
+            </div>
+
+            <!-- Top Attackers Table -->
+            <div class="card-title" style="font-size:0.9rem;margin-top:0.5rem;">Flagged Attacker IPs</div>
+            <div class="cyber-table-wrap" style="max-height: 160px;">
+              <table class="cyber-table">
+                <thead>
+                  <tr>
+                    <th>Attacker IP</th>
+                    <th>Risk Score</th>
+                    <th>Attack Signatures</th>
+                    <th>Failed Logins</th>
+                    <th>Total Requests</th>
+                  </tr>
+                </thead>
+                <tbody id="log-attackers-table-body"></tbody>
+              </table>
+            </div>
+
+            <!-- Chronological Event List -->
+            <div class="card-title" style="font-size:0.9rem;margin-top:0.5rem;">Detected Security Events</div>
+            <div id="log-events-list" style="max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+
+            <!-- AI Advisor Box -->
+            <div id="log-ai-box"></div>
+          </div>
+
+          <div id="log-placeholder" style="color:var(--text-muted);text-align:center;padding:3rem 1rem;">
+            Paste server logs or upload a log file to extract threat actors and anomalies.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 7. AUDIT HISTORY PANEL -->
+    <!-- ================================================================= -->
+    <section id="history-panel" class="tab-panel">
+      <div class="cyber-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div class="card-title">
+            <span class="card-title-icon">📜</span> Security Audit History &amp; Reports
+          </div>
+          <div style="display:flex;gap:8px;">
+            <select id="history-filter" class="input-cyber" style="width:auto;" onchange="loadScanHistory()">
+              <option value="ALL">All Tools</option>
+              <option value="PORT_SCANNER">Port Scanner</option>
+              <option value="FILE_HASHER">File Hasher</option>
+              <option value="PASSWORD_AUDITOR">Password Auditor</option>
+              <option value="IP_INFO">IP Intelligence</option>
+              <option value="HEADER_CHECKER">Header Checker</option>
+              <option value="LOG_ANALYZER">Log Analyzer</option>
+            </select>
+            <button class="btn-cyber" style="padding:8px 16px;font-size:0.8rem;" onclick="exportHistory()">Export JSON Report</button>
+            <button class="btn-secondary" style="padding:8px 16px;font-size:0.8rem;color:#ff3366;" onclick="clearHistory()">Clear History</button>
+          </div>
+        </div>
+        <p class="card-subtitle">Historical audit trail saved to local SQLite database for compliance review and reporting.</p>
+
+        <div id="history-list-container" style="margin-top:1rem;display:flex;flex-direction:column;gap:8px;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

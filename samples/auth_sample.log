@@ -1,0 +1,15 @@
+Aug 26 04:12:01 server sshd[12431]: Failed password for invalid user admin from 192.168.1.105 port 43210 ssh2
+Aug 26 04:12:03 server sshd[12432]: Failed password for invalid user admin from 192.168.1.105 port 43212 ssh2
+Aug 26 04:12:05 server sshd[12434]: Failed password for invalid user root from 192.168.1.105 port 43214 ssh2
+Aug 26 04:12:08 server sshd[12436]: Failed password for invalid user test from 192.168.1.105 port 43216 ssh2
+Aug 26 04:12:11 server sshd[12438]: Failed password for invalid user oracle from 192.168.1.105 port 43218 ssh2
+Aug 26 04:15:20 server sshd[12450]: Accepted password for jenish from 192.168.1.15 port 51234 ssh2
+Aug 26 04:15:21 server sshd[12450]: pam_unix(sshd:session): session opened for user jenish by (uid=0)
+Aug 26 05:01:10 server sshd[12501]: Failed password for root from 45.33.32.156 port 39821 ssh2
+Aug 26 05:01:12 server sshd[12503]: Failed password for root from 45.33.32.156 port 39825 ssh2
+Aug 26 05:01:14 server sshd[12505]: Failed password for root from 45.33.32.156 port 39829 ssh2
+Aug 26 05:01:17 server sshd[12507]: Failed password for root from 45.33.32.156 port 39833 ssh2
+Aug 26 05:01:20 server sshd[12509]: Failed password for ubuntu from 45.33.32.156 port 39837 ssh2
+Aug 26 05:01:22 server sshd[12511]: Failed password for postgres from 45.33.32.156 port 39841 ssh2
+Aug 26 05:30:00 server sudo: jenish : TTY=pts/0 ; PWD=/home/jenish ; USER=root ; COMMAND=/bin/systemctl restart nginx
+Aug 26 06:10:45 server sshd[12600]: Accepted publickey for backup_agent from 10.0.0.5 port 41200 ssh2
