@@ -31,7 +31,7 @@ async def hash_file_endpoint(
 
         # Save to database
         risk = "HIGH" if results["integrity_status"] == "TAMPERED / MISMATCH" else "INFO"
-        save_scan_record(
+        record_id = save_scan_record(
             tool_type="FILE_HASHER",
             target=file.filename or "Uploaded File",
             summary=f"SHA-256: {results['hashes']['sha256'][:16]}... ({results['integrity_status']})",
@@ -39,6 +39,7 @@ async def hash_file_endpoint(
             risk_level=risk,
             details=results
         )
+        results["record_id"] = record_id
 
         return results
     except Exception as e:
@@ -54,6 +55,17 @@ async def hash_text_endpoint(req: TextHashRequest):
             raw_data=results
         )
         results["ai_analysis"] = ai_insights
+
+        record_id = save_scan_record(
+            tool_type="FILE_HASHER",
+            target=f"Text: {req.text[:25]}..." if len(req.text) > 25 else f"Text: {req.text}",
+            summary=f"SHA-256: {results['hashes']['sha256'][:16]}...",
+            status="COMPLETED",
+            risk_level="INFO",
+            details=results
+        )
+        results["record_id"] = record_id
+
         return results
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to hash text: {str(e)}")

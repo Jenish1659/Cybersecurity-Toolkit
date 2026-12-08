@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/style.css?v=2.2">
   <!-- Chart.js for data visualization -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -103,8 +103,18 @@
 
         <!-- Results Card -->
         <div class="cyber-card">
-          <div class="card-title">
-            <span class="card-title-icon">📊</span> Scan Telemetry
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="card-title">
+              <span class="card-title-icon">📊</span> Scan Telemetry
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="btn-report-port" class="btn-report hidden" onclick="openLiveReportTab('PORT_SCANNER')">
+                <span>📑</span> View Report (PDF)
+              </button>
+              <button id="btn-modal-port" class="btn-secondary hidden" style="padding:6px 10px;font-size:0.75rem;" onclick="exportActiveReport('PORT_SCANNER')">
+                👁️ Export Modal
+              </button>
+            </div>
           </div>
 
           <div id="port-results" class="results-container hidden">
@@ -114,6 +124,20 @@
               <span class="metric-badge badge-open">Open: <strong id="port-stat-open">0</strong></span>
               <span class="metric-badge">Duration: <strong id="port-stat-duration" style="color:#fff;">-</strong></span>
               <span id="port-stat-risk" class="metric-badge">LOW</span>
+            </div>
+
+            <!-- Exploitability, Hack Probability & Security Verdict Box -->
+            <div id="port-verdict-box" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-sm);padding:0.9rem 1.1rem;margin:0.75rem 0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;flex-wrap:wrap;gap:8px;">
+                <div style="font-size:0.85rem;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--text-main);">
+                  <span id="port-verdict-icon">🛡️</span> <span>Exploitability &amp; Hack Vulnerability Assessment</span>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <span id="port-hack-chance-badge" class="metric-badge" style="font-family:var(--font-mono);">Hack Chance: -</span>
+                  <span id="port-security-verdict-badge" class="metric-badge badge-open" style="font-size:0.8rem;font-weight:800;letter-spacing:0.5px;">SECURE</span>
+                </div>
+              </div>
+              <div id="port-access-verdict-text" style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;">-</div>
             </div>
 
             <div class="cyber-table-wrap" style="max-height: 260px;">
@@ -186,8 +210,18 @@
 
         <!-- Results Card -->
         <div class="cyber-card">
-          <div class="card-title">
-            <span class="card-title-icon">🛡️</span> Cryptographic Signatures
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="card-title">
+              <span class="card-title-icon">🛡️</span> Cryptographic Signatures
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="btn-report-hasher" class="btn-report hidden" onclick="openLiveReportTab('FILE_HASHER')">
+                <span>📑</span> View Report (PDF)
+              </button>
+              <button id="btn-modal-hasher" class="btn-secondary hidden" style="padding:6px 10px;font-size:0.75rem;" onclick="exportActiveReport('FILE_HASHER')">
+                👁️ Export Modal
+              </button>
+            </div>
           </div>
 
           <div id="hasher-results" class="results-container hidden">
@@ -258,7 +292,10 @@
 
           <div class="form-group">
             <label for="pwd-input">Test Password</label>
-            <input type="text" id="pwd-input" class="input-cyber" placeholder="Type a password to audit..." oninput="onPasswordInput()">
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="pwd-input" class="input-cyber" style="flex:1;" placeholder="Type a password to audit..." oninput="onPasswordInput()">
+              <button class="btn-secondary" style="white-space:nowrap;padding:0 14px;font-size:0.8rem;" onclick="auditCurrentPassword(true)">💾 Save Audit</button>
+            </div>
           </div>
 
           <div style="font-size:0.75rem;color:var(--accent-cyan);display:flex;align-items:center;gap:6px;">
@@ -275,8 +312,18 @@
 
         <!-- Results Card -->
         <div class="cyber-card">
-          <div class="card-title">
-            <span class="card-title-icon">⚡</span> Entropy &amp; Cracking Resistance
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="card-title">
+              <span class="card-title-icon">⚡</span> Entropy &amp; Cracking Resistance
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="btn-report-password" class="btn-report hidden" onclick="openLiveReportTab('PASSWORD_AUDITOR')">
+                <span>📑</span> View Report (PDF)
+              </button>
+              <button id="btn-modal-password" class="btn-secondary hidden" style="padding:6px 10px;font-size:0.75rem;" onclick="exportActiveReport('PASSWORD_AUDITOR')">
+                👁️ Export Modal
+              </button>
+            </div>
           </div>
 
           <div id="pwd-results" class="results-container hidden">
@@ -358,8 +405,18 @@
 
         <!-- Results Card -->
         <div class="cyber-card">
-          <div class="card-title">
-            <span class="card-title-icon">🗺️</span> Network &amp; Geolocation Telemetry
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="card-title">
+              <span class="card-title-icon">🗺️</span> Network &amp; Geolocation Telemetry
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="btn-report-ip" class="btn-report hidden" onclick="openLiveReportTab('IP_INFO')">
+                <span>📑</span> View Report (PDF)
+              </button>
+              <button id="btn-modal-ip" class="btn-secondary hidden" style="padding:6px 10px;font-size:0.75rem;" onclick="exportActiveReport('IP_INFO')">
+                👁️ Export Modal
+              </button>
+            </div>
           </div>
 
           <div id="ip-results" class="results-container hidden">
@@ -410,6 +467,21 @@
             <div class="form-group">
               <label>Coordinates (Lat / Lon)</label>
               <div class="code-box" id="ip-val-coords">-</div>
+            </div>
+
+            <!-- Threat Intelligence & Reputation Card -->
+            <div id="ip-threat-card" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-sm);padding:1rem;margin-top:0.75rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <div style="font-size:0.85rem;font-weight:700;color:var(--text-main);display:flex;align-items:center;gap:6px;">
+                  <span>🛡️</span> Threat Reputation &amp; Abuse Risk
+                </div>
+                <span id="ip-threat-badge" class="metric-badge badge-open">CLEAN (0%)</span>
+              </div>
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem;" id="ip-threat-verdict">-</div>
+              <div class="meter-container" style="height:6px;background:rgba(255,255,255,0.06);margin-bottom:0.5rem;">
+                <div id="ip-threat-meter" class="meter-fill" style="width:0%;background:var(--accent-green);"></div>
+              </div>
+              <div id="ip-threat-indicators" style="display:flex;flex-wrap:wrap;gap:6px;font-size:0.72rem;"></div>
             </div>
           </div>
 
@@ -462,8 +534,18 @@
 
         <!-- Results Card -->
         <div class="cyber-card">
-          <div class="card-title">
-            <span class="card-title-icon">📊</span> Security Posture Grade
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="card-title">
+              <span class="card-title-icon">📊</span> Security Posture Grade
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="btn-report-header" class="btn-report hidden" onclick="openLiveReportTab('HEADER_CHECKER')">
+                <span>📑</span> View Report (PDF)
+              </button>
+              <button id="btn-modal-header" class="btn-secondary hidden" style="padding:6px 10px;font-size:0.75rem;" onclick="exportActiveReport('HEADER_CHECKER')">
+                👁️ Export Modal
+              </button>
+            </div>
           </div>
 
           <div id="header-results" class="results-container hidden">
@@ -563,8 +645,18 @@
 
         <!-- Results Card -->
         <div class="cyber-card">
-          <div class="card-title">
-            <span class="card-title-icon">🚨</span> Threat Telemetry &amp; Attacker Profiles
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="card-title">
+              <span class="card-title-icon">🚨</span> Threat Telemetry &amp; Attacker Profiles
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="btn-report-log" class="btn-report hidden" onclick="openLiveReportTab('LOG_ANALYZER')">
+                <span>📑</span> View Report (PDF)
+              </button>
+              <button id="btn-modal-log" class="btn-secondary hidden" style="padding:6px 10px;font-size:0.75rem;" onclick="exportActiveReport('LOG_ANALYZER')">
+                👁️ Export Modal
+              </button>
+            </div>
           </div>
 
           <div id="log-results" class="results-container hidden">
@@ -620,7 +712,7 @@
           <div class="card-title">
             <span class="card-title-icon">📜</span> Security Audit History &amp; Reports
           </div>
-          <div style="display:flex;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <select id="history-filter" class="input-cyber" style="width:auto;" onchange="loadScanHistory()">
               <option value="ALL">All Tools</option>
               <option value="PORT_SCANNER">Port Scanner</option>
@@ -630,8 +722,10 @@
               <option value="HEADER_CHECKER">Header Checker</option>
               <option value="LOG_ANALYZER">Log Analyzer</option>
             </select>
-            <button class="btn-cyber" style="padding:8px 16px;font-size:0.8rem;" onclick="exportHistory()">Export JSON Report</button>
-            <button class="btn-secondary" style="padding:8px 16px;font-size:0.8rem;color:#ff3366;" onclick="clearHistory()">Clear History</button>
+            <button class="btn-report" style="padding:8px 14px;font-size:0.8rem;" onclick="openBatchSummaryReport()"><span>📑</span> Executive Audit Report</button>
+            <button class="btn-cyber" style="padding:8px 14px;font-size:0.8rem;" onclick="exportHistory()">Export JSON Log</button>
+            <button class="btn-cyber" style="padding:8px 14px;font-size:0.8rem;background:rgba(0,255,157,0.12);border-color:var(--accent-green);color:var(--accent-green);" onclick="exportHistoryCsv()">📊 Export CSV</button>
+            <button class="btn-secondary" style="padding:8px 14px;font-size:0.8rem;color:#ff3366;" onclick="clearHistory()">Clear History</button>
           </div>
         </div>
         <p class="card-subtitle">Historical audit trail saved to local SQLite database for compliance review and reporting.</p>
@@ -644,6 +738,44 @@
 
   </main>
 
-  <script src="/static/js/app.js"></script>
+  <!-- ================================================================= -->
+  <!-- REPORT PREVIEW & EXPORT MODAL -->
+  <!-- ================================================================= -->
+  <div id="report-modal-overlay" class="cyber-modal-overlay" onclick="closeReportModalOnBackdrop(event)">
+    <div class="cyber-modal">
+      <div class="cyber-modal-header">
+        <div class="cyber-modal-title">
+          <span>📑</span>
+          <span id="modal-report-title">Security Audit Report</span>
+        </div>
+        <button class="cyber-modal-close" onclick="closeReportModal()">&times;</button>
+      </div>
+
+      <div class="cyber-modal-tabs">
+        <button class="modal-tab-btn active" id="mtab-html" onclick="switchReportTab('html')">Visual HTML Report (PDF)</button>
+        <button class="modal-tab-btn" id="mtab-markdown" onclick="switchReportTab('markdown')">Markdown (.md)</button>
+        <button class="modal-tab-btn" id="mtab-json" onclick="switchReportTab('json')">JSON Technical Export</button>
+      </div>
+
+      <div class="cyber-modal-body">
+        <iframe id="report-modal-iframe" class="report-frame" src="about:blank"></iframe>
+        <pre id="report-modal-raw" class="raw-report-view hidden"></pre>
+      </div>
+
+      <div class="cyber-modal-footer">
+        <div style="font-size:0.75rem;color:var(--text-muted);" id="modal-footer-meta">Ready for export / archiving.</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-secondary" id="btn-copy-report" onclick="copyReportContent()">📋 Copy to Clipboard</button>
+          <button class="btn-secondary" id="btn-download-report" onclick="downloadCurrentReport()">💾 Download File</button>
+          <button class="btn-action" id="btn-print-report" onclick="printModalReport()">🖨️ Print / Save as PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cyber Toast Notification Container -->
+  <div id="cyber-toast-container" class="cyber-toast-container"></div>
+
+  <script src="/static/js/app.js?v=2.3"></script>
 </body>
 </html>

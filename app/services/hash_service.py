@@ -8,8 +8,8 @@ def calculate_hashes_from_stream(stream: BinaryIO, expected_hash: Optional[str] 
     """
     Calculates MD5, SHA-1, SHA-256, and SHA-512 in a single stream pass.
     """
-    md5 = hashlib.md5()
-    sha1 = hashlib.sha1()
+    md5 = hashlib.md5(usedforsecurity=False)
+    sha1 = hashlib.sha1(usedforsecurity=False)
     sha256 = hashlib.sha256()
     sha512 = hashlib.sha512()
     
@@ -60,8 +60,8 @@ def calculate_hashes_from_stream(stream: BinaryIO, expected_hash: Optional[str] 
 def calculate_hashes_for_text(text: str, expected_hash: Optional[str] = None) -> Dict[str, Any]:
     """Calculates multiple hashes for direct string input."""
     raw_bytes = text.encode("utf-8")
-    md5 = hashlib.md5(raw_bytes).hexdigest()
-    sha1 = hashlib.sha1(raw_bytes).hexdigest()
+    md5 = hashlib.md5(raw_bytes, usedforsecurity=False).hexdigest()
+    sha1 = hashlib.sha1(raw_bytes, usedforsecurity=False).hexdigest()
     sha256 = hashlib.sha256(raw_bytes).hexdigest()
     sha512 = hashlib.sha512(raw_bytes).hexdigest()
     

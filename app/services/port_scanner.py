@@ -3,6 +3,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import List, Dict, Any, Union
 from app.core.config import COMMON_PORTS, TOP_QUICK_PORTS, DEFAULT_SCAN_TIMEOUT, MAX_THREADS_PORT_SCAN
+from app.core.security import validate_target_safety
 
 def parse_port_input(port_input: Union[str, List[int]]) -> List[int]:
     """
@@ -126,11 +127,8 @@ def run_port_scan(
     if not clean_target:
         raise ValueError("Invalid target host or IP.")
         
-    # Resolve target hostname to IP
-    try:
-        resolved_ip = socket.gethostbyname(clean_target)
-    except socket.gaierror as e:
-        raise ValueError(f"Could not resolve host '{clean_target}': {str(e)}")
+    # SSRF & Target Safety Validation
+    _, resolved_ip = validate_target_safety(clean_target)
 
     ports_to_scan = parse_port_input(port_input)
     results = []
@@ -161,17 +159,53 @@ def run_port_scan(
     closed_ports = [r for r in results if r["status"] == "CLOSED"]
     filtered_ports = [r for r in results if r["status"] == "FILTERED"]
     
-    # Assess risk level based on exposed ports
-    risk_level = "LOW"
-    critical_ports = [21, 23, 3389, 445, 1433, 3306, 5432, 6379, 27017]
+    # Assess security status, hack probability, and unauthorized access risk
+    # Specifically evaluates whether the host is SECURE or exposed to CRITICAL hacking risks
+    critical_ports = [23, 445, 6379, 27017, 3389, 21, 1433, 3306, 5432]
     open_port_numbers = [r["port"] for r in open_ports]
-    
+
     if any(cp in open_port_numbers for cp in [23, 445, 6379, 27017]):
-        risk_level = "HIGH"
+        risk_level = "CRITICAL"
+        security_status = "CRITICAL"
+        hack_chance = "VERY HIGH"
+        access_verdict = (
+            "CRITICAL VULNERABILITY DETECTED: Very high chances to get hacked! Highly dangerous services "
+            "(such as SMB, Telnet, or unauthenticated NoSQL/Redis) are exposed. Anyone on the network can easily access, "
+            "probe, and attempt remote code execution (RCE) or complete system compromise."
+        )
     elif any(cp in open_port_numbers for cp in critical_ports):
+        risk_level = "HIGH"
+        security_status = "CRITICAL"
+        hack_chance = "HIGH"
+        access_verdict = (
+            "CRITICAL RISK: High chances to get hacked! Sensitive remote administration or database ports "
+            "(such as RDP, FTP, MySQL, or Postgres) are directly exposed to the network. Anyone can easily access and launch "
+            "automated credential brute-force attacks or exploit unpatched service flaws."
+        )
+    elif len(open_ports) > 3:
         risk_level = "MEDIUM"
-    elif len(open_ports) > 5:
-        risk_level = "MEDIUM"
+        security_status = "ELEVATED RISK"
+        hack_chance = "MODERATE"
+        access_verdict = (
+            "ELEVATED RISK: Multiple service ports are exposed to the public network. Attackers can easily access and "
+            "fingerprint service versions to exploit known software vulnerabilities."
+        )
+    elif len(open_ports) > 0:
+        risk_level = "LOW"
+        security_status = "MODERATE"
+        hack_chance = "LOW"
+        access_verdict = (
+            "MODERATE EXPOSURE: Standard service port(s) detected (such as HTTP/HTTPS). Ensure strict TLS enforcement, "
+            "Web Application Firewall (WAF) protection, and regular patching."
+        )
+    else:
+        risk_level = "LOW"
+        security_status = "SECURE"
+        hack_chance = "MINIMAL"
+        access_verdict = (
+            "SECURE: Target host is SECURE! All scanned ports are closed or stealth filtered by a firewall. "
+            "Zero open service attack vectors were found; unauthorized users cannot easily access this host."
+        )
 
     return {
         "target": clean_target,
@@ -182,6 +216,9 @@ def run_port_scan(
         "filtered_count": len(filtered_ports),
         "duration_seconds": scan_duration,
         "risk_level": risk_level,
+        "security_status": security_status,
+        "hack_chance": hack_chance,
+        "access_verdict": access_verdict,
         "results": results,
         "open_ports": open_ports
     }

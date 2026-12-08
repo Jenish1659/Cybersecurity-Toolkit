@@ -26,7 +26,7 @@ async def scan_headers_endpoint(req: HeaderScanRequest):
         risk = "HIGH" if results["grade"] in ("D", "F") else ("MEDIUM" if results["grade"] == "C" else "LOW")
         summary = f"Grade {results['grade']} ({results['score']}/100) - {results['present_count']} Present, {results['missing_count']} Missing"
         
-        save_scan_record(
+        record_id = save_scan_record(
             tool_type="HEADER_CHECKER",
             target=results["url"],
             summary=summary,
@@ -34,6 +34,7 @@ async def scan_headers_endpoint(req: HeaderScanRequest):
             risk_level=risk,
             details=results
         )
+        results["record_id"] = record_id
 
         return results
     except ValueError as ve:

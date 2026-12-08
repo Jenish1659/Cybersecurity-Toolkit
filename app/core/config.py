@@ -14,6 +14,14 @@ DATA_DIR.mkdir(exist_ok=True)
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR}/toolkit_history.db")
 DB_PATH = DATA_DIR / "toolkit_history.db"
 
+# Security & Defensive Guardrails
+ALLOW_PRIVATE_SCAN = os.getenv("ALLOW_PRIVATE_SCAN", "true").lower() in ("true", "1", "yes")
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
+
+# Threat Intelligence Feed Keys (Optional)
+ABUSEIPDB_API_KEY = os.getenv("ABUSEIPDB_API_KEY", "").strip()
+VIRUSTOTAL_API_KEY = os.getenv("VIRUSTOTAL_API_KEY", "").strip()
+
 # Port Scanner Settings
 DEFAULT_SCAN_TIMEOUT = 1.0  # seconds
 MAX_THREADS_PORT_SCAN = 100

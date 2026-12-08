@@ -16,7 +16,7 @@ async def ip_lookup_endpoint(req: IPQueryRequest):
         geo = results.get("geo", {})
         summary = f"{results['primary_ip']} ({results['ip_type']}) - {geo.get('country', 'N/A')} - {geo.get('isp', 'N/A')}"
         
-        save_scan_record(
+        record_id = save_scan_record(
             tool_type="IP_INFO",
             target=req.target,
             summary=summary,
@@ -24,6 +24,7 @@ async def ip_lookup_endpoint(req: IPQueryRequest):
             risk_level="INFO",
             details=results
         )
+        results["record_id"] = record_id
 
         return results
     except ValueError as ve:

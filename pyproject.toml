@@ -1,0 +1,10 @@
+[project]
+name = "cybersecurity-toolkit"
+version = "1.0.0"
+description = "Enterprise Python cybersecurity toolkit with port scanning, log analysis, header audits, IP intel, and AI attack-path modeling."
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

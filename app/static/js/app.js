@@ -2,6 +2,43 @@
 const API_BASE = "";
 
 let logThreatChart = null;
+const activeScanData = {};
+
+// Toast Notification System
+function showToast(message, type = "info", duration = 3500) {
+  const container = document.getElementById("cyber-toast-container");
+  if (!container) return;
+
+  const toast = document.createElement("div");
+  toast.className = `cyber-toast toast-${type}`;
+
+  const iconMap = {
+    success: "🛡️",
+    error: "🚨",
+    warning: "⚠️",
+    info: "ℹ️"
+  };
+  const icon = iconMap[type] || "ℹ️";
+
+  toast.innerHTML = `
+    <span class="cyber-toast-icon">${icon}</span>
+    <span class="cyber-toast-content">${escapeHtml(message)}</span>
+  `;
+
+  toast.onclick = () => removeToast(toast);
+  container.appendChild(toast);
+
+  setTimeout(() => removeToast(toast), duration);
+}
+
+function removeToast(toast) {
+  if (!toast || toast.dataset.removing) return;
+  toast.dataset.removing = "true";
+  toast.style.animation = "toastSlideOut 0.25s forwards";
+  setTimeout(() => {
+    if (toast.parentNode) toast.parentNode.removeChild(toast);
+  }, 250);
+}
 
 document.addEventListener("DOMContentLoaded", () => {
   initTabs();
@@ -41,7 +78,7 @@ async function runPortScan() {
   const timeout = parseFloat(document.getElementById("port-timeout").value) || 0.8;
   
   if (!target) {
-    alert("Please specify a target hostname or IP.");
+    showToast("Please specify a target hostname or IP.", "warning");
     return;
   }
 
@@ -65,8 +102,9 @@ async function runPortScan() {
 
     renderPortResults(data);
     resultsDiv.classList.remove("hidden");
+    showToast(`Scan completed: ${data.open_count} open ports detected.`, data.open_count > 0 ? "warning" : "success");
   } catch (err) {
-    alert(`Error: ${err.message}`);
+    showToast(`Error: ${err.message}`, "error");
   } finally {
     btn.disabled = false;
     spinner.classList.add("hidden");
@@ -74,6 +112,10 @@ async function runPortScan() {
 }
 
 function renderPortResults(data) {
+  activeScanData["PORT_SCANNER"] = data;
+  document.getElementById("btn-report-port")?.classList.remove("hidden");
+  document.getElementById("btn-modal-port")?.classList.remove("hidden");
+
   document.getElementById("port-target-ip").innerText = `${data.target} (${data.resolved_ip})`;
   document.getElementById("port-stat-scanned").innerText = data.total_scanned;
   document.getElementById("port-stat-open").innerText = data.open_count;
@@ -82,6 +124,53 @@ function renderPortResults(data) {
   const riskBadge = document.getElementById("port-stat-risk");
   riskBadge.innerText = data.risk_level;
   riskBadge.className = `metric-badge badge-${data.risk_level.toLowerCase()}`;
+
+  // Populate Exploitability, Hack Probability & Security Verdict Box
+  const verdictBadge = document.getElementById("port-security-verdict-badge");
+  const hackChanceBadge = document.getElementById("port-hack-chance-badge");
+  const verdictText = document.getElementById("port-access-verdict-text");
+  const verdictIcon = document.getElementById("port-verdict-icon");
+  const verdictBox = document.getElementById("port-verdict-box");
+
+  const secStatus = data.security_status || (data.open_count === 0 ? "SECURE" : (data.risk_level === "CRITICAL" || data.risk_level === "HIGH" ? "CRITICAL" : "MODERATE"));
+  const hackChance = data.hack_chance || (data.open_count === 0 ? "MINIMAL" : (secStatus === "CRITICAL" ? "HIGH" : "LOW"));
+  const accessVerdict = data.access_verdict || (secStatus === "SECURE" 
+    ? "SECURE: Target host is SECURE! All scanned ports are closed or stealth filtered. Zero open attack vectors found; unauthorized users cannot easily access this host."
+    : (secStatus === "CRITICAL" 
+      ? "CRITICAL RISK: High chances to get hacked! Sensitive ports are open. Anyone can easily access or attempt automated exploitation against these services."
+      : "MODERATE EXPOSURE: Public services are exposed. Ensure regular software updates and strict firewall rules."));
+
+  if (verdictBadge) {
+    verdictBadge.innerText = secStatus;
+    if (secStatus === "SECURE") {
+      verdictBadge.className = "metric-badge badge-open";
+      if (verdictIcon) verdictIcon.innerText = "🛡️";
+      if (verdictBox) verdictBox.style.borderLeft = "4px solid var(--accent-green)";
+    } else if (secStatus === "CRITICAL") {
+      verdictBadge.className = "metric-badge badge-critical";
+      if (verdictIcon) verdictIcon.innerText = "🚨";
+      if (verdictBox) verdictBox.style.borderLeft = "4px solid var(--accent-red)";
+    } else {
+      verdictBadge.className = "metric-badge badge-medium";
+      if (verdictIcon) verdictIcon.innerText = "⚠️";
+      if (verdictBox) verdictBox.style.borderLeft = "4px solid var(--accent-yellow)";
+    }
+  }
+
+  if (hackChanceBadge) {
+    hackChanceBadge.innerText = `Hack Chance: ${hackChance}`;
+    if (hackChance === "VERY HIGH" || hackChance === "HIGH") {
+      hackChanceBadge.className = "metric-badge badge-critical";
+    } else if (hackChance === "MODERATE") {
+      hackChanceBadge.className = "metric-badge badge-medium";
+    } else {
+      hackChanceBadge.className = "metric-badge badge-open";
+    }
+  }
+
+  if (verdictText) {
+    verdictText.innerText = accessVerdict;
+  }
 
   const tbody = document.getElementById("port-table-body");
   tbody.innerHTML = "";
@@ -180,7 +269,7 @@ function updateHasherFileLabel() {
 
 async function runFileHash() {
   if (!selectedFile) {
-    alert("Please select a file to hash.");
+    showToast("Please select a file to hash.", "warning");
     return;
   }
 
@@ -207,8 +296,9 @@ async function runFileHash() {
 
     renderHashResults(data);
     resultsDiv.classList.remove("hidden");
+    showToast("Cryptographic hashes generated successfully.", "success");
   } catch (err) {
-    alert(`Error: ${err.message}`);
+    showToast(`Error: ${err.message}`, "error");
   } finally {
     btn.disabled = false;
     spinner.classList.add("hidden");
@@ -220,7 +310,7 @@ async function runTextHash() {
   const expectedHash = document.getElementById("hasher-expected").value.trim();
 
   if (!text) {
-    alert("Please enter text to hash.");
+    showToast("Please enter text to hash.", "warning");
     return;
   }
 
@@ -243,8 +333,9 @@ async function runTextHash() {
 
     renderHashResults(data);
     resultsDiv.classList.remove("hidden");
+    showToast("Text hashes calculated successfully.", "success");
   } catch (err) {
-    alert(`Error: ${err.message}`);
+    showToast(`Error: ${err.message}`, "error");
   } finally {
     btn.disabled = false;
     spinner.classList.add("hidden");
@@ -252,6 +343,10 @@ async function runTextHash() {
 }
 
 function renderHashResults(data) {
+  activeScanData["FILE_HASHER"] = data;
+  document.getElementById("btn-report-hasher")?.classList.remove("hidden");
+  document.getElementById("btn-modal-hasher")?.classList.remove("hidden");
+
   document.getElementById("hash-val-sha256").innerText = data.hashes.sha256;
   document.getElementById("hash-val-sha512").innerText = data.hashes.sha512;
   document.getElementById("hash-val-sha1").innerText = data.hashes.sha1;
@@ -279,10 +374,10 @@ let passwordDebounceTimer = null;
 
 function onPasswordInput() {
   clearTimeout(passwordDebounceTimer);
-  passwordDebounceTimer = setTimeout(auditCurrentPassword, 250);
+  passwordDebounceTimer = setTimeout(() => auditCurrentPassword(false), 250);
 }
 
-async function auditCurrentPassword() {
+async function auditCurrentPassword(saveHistory = false) {
   const pwd = document.getElementById("pwd-input").value;
   const resultsDiv = document.getElementById("pwd-results");
 
@@ -295,7 +390,7 @@ async function auditCurrentPassword() {
     const res = await fetch(`${API_BASE}/api/password/audit`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: pwd })
+      body: JSON.stringify({ password: pwd, save_history: saveHistory })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Audit failed.");
@@ -308,6 +403,10 @@ async function auditCurrentPassword() {
 }
 
 function renderPasswordResults(data) {
+  activeScanData["PASSWORD_AUDITOR"] = data;
+  document.getElementById("btn-report-password")?.classList.remove("hidden");
+  document.getElementById("btn-modal-password")?.classList.remove("hidden");
+
   document.getElementById("pwd-score-val").innerText = `${data.score}/100`;
   const ratingBadge = document.getElementById("pwd-rating-badge");
   ratingBadge.innerText = data.strength;
@@ -361,7 +460,7 @@ function loadPasswordSample(type) {
   if (type === "weak") pwdInput.value = "admin123";
   else if (type === "medium") pwdInput.value = "CyberSafe99";
   else if (type === "strong") pwdInput.value = "P@ssw0rd!_Enterprise992#";
-  auditCurrentPassword();
+  auditCurrentPassword(true);
 }
 
 // --------------------------------------------------------------------------
@@ -370,7 +469,7 @@ function loadPasswordSample(type) {
 async function runIpLookup() {
   const target = document.getElementById("ip-target").value.trim();
   if (!target) {
-    alert("Please enter an IP address or domain.");
+    showToast("Please enter an IP address or domain.", "warning");
     return;
   }
 
@@ -393,8 +492,10 @@ async function runIpLookup() {
 
     renderIpResults(data);
     resultsDiv.classList.remove("hidden");
+    const threatScore = (data.threat_intel || {}).abuse_score || 0;
+    showToast(`IP Intelligence resolved: ${threatScore}% threat score.`, threatScore >= 50 ? "warning" : "success");
   } catch (err) {
-    alert(`Error: ${err.message}`);
+    showToast(`Error: ${err.message}`, "error");
   } finally {
     btn.disabled = false;
     spinner.classList.add("hidden");
@@ -402,6 +503,10 @@ async function runIpLookup() {
 }
 
 function renderIpResults(data) {
+  activeScanData["IP_INFO"] = data;
+  document.getElementById("btn-report-ip")?.classList.remove("hidden");
+  document.getElementById("btn-modal-ip")?.classList.remove("hidden");
+
   document.getElementById("ip-val-primary").innerText = data.primary_ip;
   document.getElementById("ip-val-version").innerText = data.version;
   document.getElementById("ip-val-type").innerText = data.ip_type;
@@ -418,6 +523,42 @@ function renderIpResults(data) {
   } else {
     document.getElementById("ip-val-coords").innerText = "N/A";
   }
+
+  // Threat Intelligence Rendering
+  const threat = data.threat_intel || {};
+  const score = threat.abuse_score || 0;
+  const badge = document.getElementById("ip-threat-badge");
+  const verdict = document.getElementById("ip-threat-verdict");
+  const meter = document.getElementById("ip-threat-meter");
+  const indicatorsDiv = document.getElementById("ip-threat-indicators");
+
+  if (badge && verdict && meter) {
+    badge.innerText = `${threat.threat_category || "CLEAN"} (${score}%)`;
+    verdict.innerText = threat.verdict || "No threat records detected.";
+    meter.style.width = `${score}%`;
+
+    if (score >= 60) {
+      badge.className = "metric-badge badge-critical";
+      meter.style.backgroundColor = "var(--accent-red)";
+    } else if (score >= 25) {
+      badge.className = "metric-badge badge-medium";
+      meter.style.backgroundColor = "var(--accent-yellow)";
+    } else {
+      badge.className = "metric-badge badge-open";
+      meter.style.backgroundColor = "var(--accent-green)";
+    }
+
+    if (indicatorsDiv) {
+      indicatorsDiv.innerHTML = "";
+      (threat.indicators || []).forEach(ind => {
+        const span = document.createElement("span");
+        span.className = "metric-badge";
+        span.style.background = "rgba(255,255,255,0.06)";
+        span.innerText = ind;
+        indicatorsDiv.appendChild(span);
+      });
+    }
+  }
 }
 
 function loadIpSample(sample) {
@@ -430,7 +571,7 @@ function loadIpSample(sample) {
 async function runHeaderScan() {
   const url = document.getElementById("header-url").value.trim();
   if (!url) {
-    alert("Please enter a target URL.");
+    showToast("Please enter a target URL.", "warning");
     return;
   }
 
@@ -453,8 +594,9 @@ async function runHeaderScan() {
 
     renderHeaderResults(data);
     resultsDiv.classList.remove("hidden");
+    showToast(`Header audit complete: Grade ${data.grade} (${data.score}/100)`, data.score >= 70 ? "success" : "warning");
   } catch (err) {
-    alert(`Error: ${err.message}`);
+    showToast(`Error: ${err.message}`, "error");
   } finally {
     btn.disabled = false;
     spinner.classList.add("hidden");
@@ -462,6 +604,10 @@ async function runHeaderScan() {
 }
 
 function renderHeaderResults(data) {
+  activeScanData["HEADER_CHECKER"] = data;
+  document.getElementById("btn-report-header")?.classList.remove("hidden");
+  document.getElementById("btn-modal-header")?.classList.remove("hidden");
+
   const gradeEl = document.getElementById("header-grade-val");
   gradeEl.innerText = data.grade;
   gradeEl.style.color = data.grade_color;
@@ -537,7 +683,7 @@ async function runLogAnalysis() {
   const threshold = parseInt(document.getElementById("log-bf-threshold").value) || 3;
 
   if (!logText) {
-    alert("Please provide log text or upload a log file.");
+    showToast("Please provide log text or upload a log file.", "warning");
     return;
   }
 
@@ -560,8 +706,9 @@ async function runLogAnalysis() {
 
     renderLogResults(data);
     resultsDiv.classList.remove("hidden");
+    showToast(`Log analysis complete: ${data.total_threat_events} threat events flagged.`, data.total_threat_events > 0 ? "warning" : "success");
   } catch (err) {
-    alert(`Error: ${err.message}`);
+    showToast(`Error: ${err.message}`, "error");
   } finally {
     btn.disabled = false;
     spinner.classList.add("hidden");
@@ -569,6 +716,10 @@ async function runLogAnalysis() {
 }
 
 function renderLogResults(data) {
+  activeScanData["LOG_ANALYZER"] = data;
+  document.getElementById("btn-report-log")?.classList.remove("hidden");
+  document.getElementById("btn-modal-log")?.classList.remove("hidden");
+
   document.getElementById("log-stat-lines").innerText = data.total_lines_analyzed;
   document.getElementById("log-stat-events").innerText = data.total_threat_events;
   
@@ -721,13 +872,18 @@ async function loadScanHistory() {
         <div style="display:flex;flex-direction:column;gap:4px;">
           <div style="display:flex;align-items:center;gap:8px;">
             <span class="metric-badge badge-low">${rec.tool_type}</span>
-            <span class="metric-badge badge-${rec.risk_level.toLowerCase()}">${rec.risk_level}</span>
+            <span class="metric-badge badge-${(rec.risk_level || 'info').toLowerCase()}">${rec.risk_level || 'INFO'}</span>
             <strong style="color:#ffffff;">${escapeHtml(rec.target)}</strong>
           </div>
           <div style="font-size:0.85rem;color:var(--text-muted);">${escapeHtml(rec.summary)}</div>
           <div style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-mono);">${new Date(rec.created_at).toLocaleString()}</div>
         </div>
-        <button class="btn-secondary" onclick="viewHistoryDetails(${rec.id})">Inspect</button>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <a href="/api/reports/${rec.id}?format=html" target="_blank" class="btn-report btn-report-sm" style="text-decoration:none;"><span>📑</span> Full Report (PDF)</a>
+          <a href="/api/reports/${rec.id}?format=markdown&download=true" class="btn-secondary" style="text-decoration:none;padding:4px 8px;font-size:0.75rem;">MD</a>
+          <a href="/api/reports/${rec.id}?format=json&download=true" class="btn-secondary" style="text-decoration:none;padding:4px 8px;font-size:0.75rem;">JSON</a>
+          <button class="btn-secondary" style="padding:4px 8px;font-size:0.75rem;" onclick="viewHistoryDetails(${rec.id})">🔍 Raw</button>
+        </div>
       `;
       container.appendChild(item);
     });
@@ -740,9 +896,10 @@ async function viewHistoryDetails(recordId) {
   try {
     const res = await fetch(`${API_BASE}/api/history/${recordId}`);
     const rec = await res.json();
-    alert(`Tool: ${rec.tool_type}\nTarget: ${rec.target}\nSummary: ${rec.summary}\nRisk: ${rec.risk_level}\n\nDetails JSON:\n${JSON.stringify(rec.details, null, 2)}`);
+    openReportModal(recordId, rec.details, rec.tool_type);
+    switchReportTab('json');
   } catch (err) {
-    alert("Could not load details: " + err.message);
+    showToast("Could not load details: " + err.message, "error");
   }
 }
 
@@ -751,13 +908,270 @@ async function clearHistory() {
   try {
     await fetch(`${API_BASE}/api/history`, { method: "DELETE" });
     loadScanHistory();
+    showToast("Scan history cleared successfully.", "info");
   } catch (err) {
-    alert("Failed to clear history: " + err.message);
+    showToast("Failed to clear history: " + err.message, "error");
   }
 }
 
 function exportHistory() {
+  showToast("Downloading JSON audit log...", "info");
   window.open(`${API_BASE}/api/history/export/json`, "_blank");
+}
+
+function exportHistoryCsv() {
+  showToast("Downloading CSV audit log...", "info");
+  window.location.href = `${API_BASE}/api/history/export/csv`;
+}
+
+function openBatchSummaryReport() {
+  window.open(`${API_BASE}/api/reports/batch/summary`, "_blank");
+}
+
+// --------------------------------------------------------------------------
+// 8. Report Generator & Modal Controller
+// --------------------------------------------------------------------------
+let currentReportState = {
+  recordId: null,
+  fallbackData: null,
+  toolType: null,
+  activeFormat: "html",
+  htmlContent: "",
+  markdownContent: "",
+  jsonContent: ""
+};
+
+function exportActiveReport(toolType) {
+  const data = activeScanData[toolType];
+  if (!data) {
+    showToast("No active scan data found. Please run a scan first.", "warning");
+    return;
+  }
+  const recordId = data.record_id || null;
+  openReportModal(recordId, data, toolType);
+}
+
+async function openLiveReportTab(toolType) {
+  const data = activeScanData[toolType];
+  if (!data) {
+    showToast("Please run a scan first to generate a report.", "warning");
+    return;
+  }
+  if (data.record_id) {
+    window.open(`${API_BASE}/api/reports/${data.record_id}?format=html`, "_blank");
+    return;
+  }
+
+  try {
+    const reqPayload = {
+      tool_type: toolType,
+      target: data.target || data.filename || data.url || data.primary_ip || "Active Target",
+      summary: data.summary || "Live Tool Telemetry Execution",
+      status: data.status || "COMPLETED",
+      risk_level: data.risk_level || data.overall_severity || "INFO",
+      details: data,
+      format: "html"
+    };
+
+    const res = await fetch(`${API_BASE}/api/reports/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(reqPayload)
+    });
+    const htmlText = await res.text();
+    const blob = new Blob([htmlText], { type: "text/html" });
+    const blobUrl = URL.createObjectURL(blob);
+    window.open(blobUrl, "_blank");
+  } catch (err) {
+    openReportModal(null, data, toolType);
+  }
+}
+
+function openReportForRecord(recordId) {
+  window.open(`${API_BASE}/api/reports/${recordId}?format=html`, "_blank");
+}
+
+async function openReportModal(recordId, fallbackData, toolType) {
+  currentReportState = {
+    recordId: recordId,
+    fallbackData: fallbackData,
+    toolType: toolType || (fallbackData ? fallbackData.tool_type : "SECURITY_TOOL"),
+    activeFormat: "html",
+    htmlContent: "",
+    markdownContent: "",
+    jsonContent: ""
+  };
+
+  const modal = document.getElementById("report-modal-overlay");
+  const titleEl = document.getElementById("modal-report-title");
+  const metaEl = document.getElementById("modal-footer-meta");
+  const iframe = document.getElementById("report-modal-iframe");
+  const rawView = document.getElementById("report-modal-raw");
+
+  titleEl.innerText = recordId ? `Security Audit Report (Record #${recordId})` : `Security Audit Report (Live Telemetry)`;
+  metaEl.innerText = "Loading report telemetry...";
+
+  modal.classList.add("active");
+  switchReportTab("html");
+
+  try {
+    if (recordId) {
+      // Fetch HTML, Markdown, and JSON in parallel
+      const [resHtml, resMd, resJson] = await Promise.all([
+        fetch(`${API_BASE}/api/reports/${recordId}?format=html`),
+        fetch(`${API_BASE}/api/reports/${recordId}?format=markdown`),
+        fetch(`${API_BASE}/api/reports/${recordId}?format=json`)
+      ]);
+
+      currentReportState.htmlContent = await resHtml.text();
+      currentReportState.markdownContent = await resMd.text();
+      currentReportState.jsonContent = JSON.stringify(await resJson.json(), null, 2);
+    } else if (fallbackData) {
+      // Fetch via POST /api/reports/generate
+      const reqPayload = {
+        tool_type: toolType,
+        target: fallbackData.target || fallbackData.filename || fallbackData.url || fallbackData.primary_ip || "Active Target",
+        summary: fallbackData.summary || "Live Tool Telemetry Execution",
+        status: fallbackData.status || "COMPLETED",
+        risk_level: fallbackData.risk_level || fallbackData.overall_severity || "INFO",
+        details: fallbackData
+      };
+
+      const [resHtml, resMd, resJson] = await Promise.all([
+        fetch(`${API_BASE}/api/reports/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...reqPayload, format: "html" })
+        }),
+        fetch(`${API_BASE}/api/reports/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...reqPayload, format: "markdown" })
+        }),
+        fetch(`${API_BASE}/api/reports/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...reqPayload, format: "json" })
+        })
+      ]);
+
+      currentReportState.htmlContent = await resHtml.text();
+      currentReportState.markdownContent = await resMd.text();
+      currentReportState.jsonContent = JSON.stringify(await resJson.json(), null, 2);
+    }
+
+    // Populate iframe
+    iframe.srcdoc = currentReportState.htmlContent;
+    metaEl.innerText = "Audit report rendered & ready for export/printing.";
+  } catch (err) {
+    metaEl.innerText = `Error generating report: ${err.message}`;
+  }
+}
+
+function closeReportModal() {
+  document.getElementById("report-modal-overlay").classList.remove("active");
+}
+
+function closeReportModalOnBackdrop(event) {
+  if (event.target && event.target.id === "report-modal-overlay") {
+    closeReportModal();
+  }
+}
+
+function switchReportTab(format) {
+  currentReportState.activeFormat = format;
+
+  document.querySelectorAll(".modal-tab-btn").forEach(btn => btn.classList.remove("active"));
+  const activeBtn = document.getElementById(`mtab-${format}`);
+  if (activeBtn) activeBtn.classList.add("active");
+
+  const iframe = document.getElementById("report-modal-iframe");
+  const rawView = document.getElementById("report-modal-raw");
+  const printBtn = document.getElementById("btn-print-report");
+
+  if (format === "html") {
+    iframe.classList.remove("hidden");
+    rawView.classList.add("hidden");
+    iframe.srcdoc = currentReportState.htmlContent;
+    if (printBtn) printBtn.classList.remove("hidden");
+  } else if (format === "markdown") {
+    iframe.classList.add("hidden");
+    rawView.classList.remove("hidden");
+    rawView.innerText = currentReportState.markdownContent || "Generating markdown...";
+    if (printBtn) printBtn.classList.add("hidden");
+  } else if (format === "json") {
+    iframe.classList.add("hidden");
+    rawView.classList.remove("hidden");
+    rawView.innerText = currentReportState.jsonContent || "Generating JSON...";
+    if (printBtn) printBtn.classList.add("hidden");
+  }
+}
+
+function copyReportContent() {
+  const fmt = currentReportState.activeFormat;
+  let text = "";
+  if (fmt === "html") text = currentReportState.htmlContent;
+  else if (fmt === "markdown") text = currentReportState.markdownContent;
+  else if (fmt === "json") text = currentReportState.jsonContent;
+
+  if (!text) {
+    alert("No report content available to copy.");
+    return;
+  }
+  copyToClipboard(text);
+}
+
+function downloadCurrentReport() {
+  const fmt = currentReportState.activeFormat;
+  const recordId = currentReportState.recordId;
+
+  if (recordId) {
+    window.open(`${API_BASE}/api/reports/${recordId}?format=${fmt}&download=true`, "_blank");
+  } else {
+    // Generate file download directly in browser
+    let content = "";
+    let filename = `security_report_${(currentReportState.toolType || "tool").toLowerCase()}`;
+    let mimeType = "text/plain";
+
+    if (fmt === "html") {
+      content = currentReportState.htmlContent;
+      filename += ".html";
+      mimeType = "text/html";
+    } else if (fmt === "markdown") {
+      content = currentReportState.markdownContent;
+      filename += ".md";
+      mimeType = "text/markdown";
+    } else if (fmt === "json") {
+      content = currentReportState.jsonContent;
+      filename += ".json";
+      mimeType = "application/json";
+    }
+
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+}
+
+function printModalReport() {
+  const iframe = document.getElementById("report-modal-iframe");
+  if (iframe && iframe.contentWindow) {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch (e) {
+      // Fallback: open report in new tab to print
+      if (currentReportState.recordId) {
+        window.open(`${API_BASE}/api/reports/${currentReportState.recordId}?format=html`, "_blank");
+      }
+    }
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -767,25 +1181,154 @@ function renderAiAdvisor(containerId, ai) {
   const container = document.getElementById(containerId);
   if (!container || !ai) return;
 
+  const riskClass = (ai.risk_level || "low").toLowerCase();
+  
+  // Render Attack Pathway
+  let pathwayHtml = "";
+  if (ai.attack_pathway && ai.attack_pathway.length > 0) {
+    pathwayHtml = `
+      <hr class="ai-intel-divider">
+      <div class="ai-intel-section-title">
+        <span><span>⚡</span> Adversary Attack Pathway Simulation (How Hackers Exploit This Host)</span>
+        <span class="mitre-pill">MITRE ATT&amp;CK Framework</span>
+      </div>
+      <div class="attack-pathway-timeline">
+        ${ai.attack_pathway.map(stage => {
+          let stageClass = "stage-card";
+          if (stage.stage_number === 3 && ai.risk_level === "CRITICAL") {
+            stageClass += " stage-critical";
+          } else if (stage.stage_number === 3 && ai.risk_level === "HIGH") {
+            stageClass += " stage-high";
+          } else if (ai.risk_level === "LOW") {
+            stageClass += " stage-secure";
+          }
+
+          const portsHtml = stage.exploited_ports && stage.exploited_ports.length > 0
+            ? `<div class="stage-ports-row">
+                 <span>Vector Ports:</span>
+                 ${stage.exploited_ports.map(p => `<span class="stage-port-tag">TCP ${escapeHtml(p)}</span>`).join("")}
+               </div>`
+            : "";
+
+          return `
+            <div class="attack-stage-card ${stageClass}">
+              <div class="stage-header-row">
+                <div class="stage-title-wrap">
+                  <span class="stage-badge">STAGE ${stage.stage_number}</span>
+                  <span class="stage-name">${escapeHtml(stage.stage_name)}</span>
+                </div>
+                <span class="mitre-pill">${escapeHtml(stage.mitre_id)}: ${escapeHtml(stage.technique)}</span>
+              </div>
+              <div class="stage-action-text">${escapeHtml(stage.adversary_actions)}</div>
+              ${portsHtml}
+              <div class="stage-defense-box">
+                <div><strong>Defense:</strong> ${escapeHtml(stage.defense_countermeasure)}</div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  // Render Port Threat Profiles
+  let profilesHtml = "";
+  if (ai.port_threat_profiles && ai.port_threat_profiles.length > 0) {
+    profilesHtml = `
+      <hr class="ai-intel-divider">
+      <div class="ai-intel-section-title">
+        <span><span>🎯</span> Deep Port Threat Intelligence &amp; Exploitation Profiles</span>
+        <span style="font-size:0.75rem;color:var(--text-muted);">${ai.port_threat_profiles.length} Active Target Service(s)</span>
+      </div>
+      <div class="port-profiles-grid">
+        ${ai.port_threat_profiles.map(p => {
+          const sevClass = (p.severity || "medium").toLowerCase();
+          const cves = p.cve_classes || [];
+          const mitres = p.mitre_techniques || [];
+
+          return `
+            <div class="port-profile-card card-${sevClass}">
+              <div class="profile-card-header">
+                <div class="profile-port-title">
+                  <span class="profile-port-num">:${escapeHtml(p.port)}</span>
+                  <span class="profile-service-name">${escapeHtml(p.service_name)}</span>
+                </div>
+                <span class="metric-badge badge-${sevClass}">${escapeHtml(p.severity)}</span>
+              </div>
+              <div style="font-size:0.78rem;color:var(--text-muted);">
+                <span>Protocol: <strong style="color:var(--text-main);">${escapeHtml(p.protocol_class)}</strong></span>
+                ${p.banner ? `<br><span>Banner: <code style="font-size:0.72rem;color:var(--accent-cyan);">${escapeHtml(p.banner)}</code></span>` : ''}
+              </div>
+              ${cves.length > 0 ? `
+                <div>
+                  <div style="font-size:0.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:3px;">CVE &amp; Attack Classes:</div>
+                  <div class="cve-pills-row">
+                    ${cves.map(c => `<span class="cve-pill">${escapeHtml(c)}</span>`).join("")}
+                  </div>
+                </div>
+              ` : ''}
+              <div class="hacker-vector-box">
+                <div class="hacker-vector-title">
+                  <span>💀</span> How Hackers Exploit This Port:
+                </div>
+                <div>${escapeHtml(p.hacker_attack_vector)}</div>
+              </div>
+              <div class="hardening-box">
+                <div class="hardening-title">
+                  <span>🛡️</span> Hardening &amp; Remediation:
+                </div>
+                <div>${escapeHtml(p.hardening_guide)}</div>
+              </div>
+              ${mitres.length > 0 ? `
+                <div class="mitre-cloud">
+                  ${mitres.map(m => `<span class="mitre-pill">${escapeHtml(m)}</span>`).join("")}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  // Render MITRE ATT&CK Matrix Cloud
+  let mitreHtml = "";
+  if (ai.mitre_attack_mapping && ai.mitre_attack_mapping.length > 0) {
+    mitreHtml = `
+      <hr class="ai-intel-divider">
+      <div class="ai-intel-section-title">
+        <span><span>🗺️</span> MITRE ATT&amp;CK Matrix Techniques Identified</span>
+      </div>
+      <div class="mitre-cloud">
+        ${ai.mitre_attack_mapping.map(m => `<span class="mitre-pill">${escapeHtml(m)}</span>`).join("")}
+      </div>
+    `;
+  }
+
   container.innerHTML = `
     <div class="ai-advisor-box">
       <div class="ai-advisor-header">
         <div class="ai-advisor-title">
           <span>🤖</span>
-          <span>AI Threat Intelligence & Actionable Remediation</span>
+          <span>Enterprise AI Threat Intelligence &amp; Attack Advisor</span>
         </div>
-        <span class="metric-badge badge-${ai.risk_level.toLowerCase()}">Risk: ${ai.risk_level}</span>
+        <span class="metric-badge badge-${riskClass}">Risk: ${escapeHtml(ai.risk_level)}</span>
       </div>
       <div class="ai-advisor-body">
         <div><strong>Executive Summary:</strong> ${escapeHtml(ai.executive_summary)}</div>
-        <div><strong>Threat Assessment:</strong> ${escapeHtml(ai.threat_assessment)}</div>
-        ${ai.potential_impact ? `<div><strong>Potential Impact:</strong> ${escapeHtml(ai.potential_impact)}</div>` : ''}
-        <div style="margin-top:6px;">
-          <strong>Remediation Directives:</strong>
-          <div style="margin-top:4px;display:flex;flex-direction:column;gap:4px;">
-            ${ai.actionable_recommendations.map(r => `<div class="ai-rec-item"><span class="ai-rec-bullet">›</span> <span>${escapeHtml(r)}</span></div>`).join("")}
+        <div style="margin-top:4px;"><strong>Threat Assessment:</strong> ${escapeHtml(ai.threat_assessment)}</div>
+        ${ai.potential_impact ? `<div style="margin-top:4px;"><strong>Potential Impact:</strong> ${escapeHtml(ai.potential_impact)}</div>` : ''}
+        
+        <div style="margin-top:10px;">
+          <strong>Strategic Remediation Directives:</strong>
+          <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;">
+            ${(ai.actionable_recommendations || []).map(r => `<div class="ai-rec-item"><span class="ai-rec-bullet">›</span> <span>${escapeHtml(r)}</span></div>`).join("")}
           </div>
         </div>
+
+        ${pathwayHtml}
+        ${profilesHtml}
+        ${mitreHtml}
       </div>
     </div>
   `;
@@ -794,7 +1337,9 @@ function renderAiAdvisor(containerId, ai) {
 // Helper Utilities
 function copyToClipboard(text) {
   navigator.clipboard.writeText(text).then(() => {
-    alert("Copied to clipboard!");
+    showToast("Copied to clipboard!", "success");
+  }).catch(() => {
+    showToast("Unable to copy to clipboard.", "error");
   });
 }
 

@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, Query, HTTPException, Response
 from fastapi.responses import JSONResponse
+import csv
+import io
 from typing import Optional
 from app.db.database import get_scan_history, get_scan_record_by_id, clear_scan_history
 
@@ -42,3 +44,33 @@ async def export_history_json():
         },
         headers={"Content-Disposition": "attachment; filename=cybersecurity_toolkit_audit_export.json"}
     )
+
+@router.get("/export/csv")
+async def export_history_csv():
+    records = get_scan_history(limit=1000)
+    output = io.StringIO()
+    writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL)
+    
+    # CSV Header
+    writer.writerow(["ID", "Tool Module", "Target", "Summary", "Status", "Risk Level", "Timestamp (UTC)"])
+    
+    for r in records:
+        writer.writerow([
+            r.get("id", ""),
+            r.get("tool_type", ""),
+            r.get("target", ""),
+            r.get("summary", ""),
+            r.get("status", ""),
+            r.get("risk_level", ""),
+            r.get("created_at", "")
+        ])
+    
+    csv_content = output.getvalue()
+    output.close()
+    
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=cybersecurity_toolkit_audit_export.csv"}
+    )
+

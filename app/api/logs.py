@@ -33,7 +33,7 @@ async def upload_log_endpoint(
 
         # Save to database
         summary = f"Severity: {results['overall_severity']} | {results['total_threat_events']} Threat Events | {len(results['brute_force_detections'])} Brute-force IPs"
-        save_scan_record(
+        record_id = save_scan_record(
             tool_type="LOG_ANALYZER",
             target=file.filename or "Log Upload",
             summary=summary,
@@ -41,6 +41,7 @@ async def upload_log_endpoint(
             risk_level=results["overall_severity"],
             details=results
         )
+        results["record_id"] = record_id
 
         return results
     except Exception as e:
@@ -58,7 +59,7 @@ async def text_log_endpoint(req: TextLogRequest):
         results["ai_analysis"] = ai_insights
 
         summary = f"Severity: {results['overall_severity']} | {results['total_threat_events']} Threat Events"
-        save_scan_record(
+        record_id = save_scan_record(
             tool_type="LOG_ANALYZER",
             target="Raw Log Text Snippet",
             summary=summary,
@@ -66,6 +67,7 @@ async def text_log_endpoint(req: TextLogRequest):
             risk_level=results["overall_severity"],
             details=results
         )
+        results["record_id"] = record_id
 
         return results
     except Exception as e:

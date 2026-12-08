@@ -30,8 +30,8 @@ async def scan_ports_endpoint(req: PortScanRequest):
         results["ai_analysis"] = ai_insights
 
         # Save to database history
-        summary = f"Scanned {results['total_scanned']} ports. Found {results['open_count']} open port(s)."
-        save_scan_record(
+        summary = f"[{results['security_status']}] Found {results['open_count']} open port(s). Hack Risk: {results['hack_chance']}."
+        record_id = save_scan_record(
             tool_type="PORT_SCANNER",
             target=results["target"],
             summary=summary,
@@ -39,6 +39,7 @@ async def scan_ports_endpoint(req: PortScanRequest):
             risk_level=results["risk_level"],
             details=results
         )
+        results["record_id"] = record_id
         
         return results
     except ValueError as ve:

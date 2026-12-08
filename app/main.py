@@ -6,9 +6,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 import os
 
-from app.core.config import APP_DIR, BASE_DIR
+from app.core.config import APP_DIR, BASE_DIR, RATE_LIMIT_PER_MINUTE
+from app.middleware import (
+    SlidingWindowRateLimiterMiddleware,
+    SecurityHeadersMiddleware,
+    RequestLoggingMiddleware,
+    OptionalAPIKeyMiddleware,
+)
 from app.db.database import init_db
-from app.api import ports, hasher, password, ipinfo, headers, logs, ai_advisor, history
+from app.api.router import api_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -35,15 +41,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include Module Routers
-app.include_router(ports.router)
-app.include_router(hasher.router)
-app.include_router(password.router)
-app.include_router(ipinfo.router)
-app.include_router(headers.router)
-app.include_router(logs.router)
-app.include_router(ai_advisor.router)
-app.include_router(history.router)
+# Enable Sliding Window Rate Limiting Middleware
+app.add_middleware(SlidingWindowRateLimiterMiddleware, requests_per_minute=RATE_LIMIT_PER_MINUTE)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(OptionalAPIKeyMiddleware)
+
+@app.middleware("http")
+async def add_no_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/static") or request.url.path == "/":
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+# Include Central API Router
+app.include_router(api_router)
 
 # Mount Static & Samples Files
 static_path = APP_DIR / "static"
@@ -60,12 +74,3 @@ async def serve_index():
     if index_file.exists():
         return FileResponse(str(index_file))
     return JSONResponse({"message": "Cybersecurity Toolkit API is running. Visit /docs for API schema."})
-
-@app.get("/health", tags=["System"])
-async def health_check():
-    return {
-        "status": "healthy",
-        "service": "Cybersecurity Toolkit",
-        "version": "1.0.0",
-        "modules_active": 6
-    }

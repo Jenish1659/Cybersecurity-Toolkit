@@ -1,6 +1,7 @@
 import httpx
 from typing import Dict, Any, List
 from app.core.config import CRITICAL_SECURITY_HEADERS
+from app.core.security import validate_target_safety
 
 def audit_security_headers(target_url: str) -> Dict[str, Any]:
     """
@@ -9,6 +10,9 @@ def audit_security_headers(target_url: str) -> Dict[str, Any]:
     url = target_url.strip()
     if not url.startswith("http://") and not url.startswith("https://"):
         url = f"https://{url}"
+
+    # Validate target URL against SSRF and cloud metadata access
+    validate_target_safety(url)
 
     headers_received: Dict[str, str] = {}
     status_code = None
@@ -19,7 +23,7 @@ def audit_security_headers(target_url: str) -> Dict[str, Any]:
         with httpx.Client(
             timeout=5.0,
             follow_redirects=True,
-            verify=False,  # Allow checking staging/self-signed sites without hard-crashing
+            verify=False,  # nosec: B501
             headers={"User-Agent": "CybersecurityToolkit-Auditor/1.0"}
         ) as client:
             response = client.get(url)
