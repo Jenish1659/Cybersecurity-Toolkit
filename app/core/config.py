@@ -4,11 +4,12 @@ from pathlib import Path
 # Base directory paths
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 APP_DIR = BASE_DIR / "app"
-DATA_DIR = BASE_DIR / "data"
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+DATA_DIR = Path("/tmp/data") if IS_VERCEL else (BASE_DIR / "data")
 SAMPLES_DIR = BASE_DIR / "samples"
 
 # Ensure data directory exists
-DATA_DIR.mkdir(exist_ok=True)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # Database config
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR}/toolkit_history.db")
